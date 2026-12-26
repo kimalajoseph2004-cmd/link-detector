@@ -61,13 +61,11 @@
 
   <script>
     const API_BASE = "https://link-detector-apr9.onrender.com";
-    const API_KEY = "my-secret-auditor-key-2026";
     let currentLogs = [];
 
     async function loadLogs() {
       try {
         const res = await fetch(API_BASE + "/audit-logs", {
-          headers: { "X-API-Key": API_KEY }
         });
         currentLogs = await res.json();
         const tbody = document.getElementById("logsBody");
@@ -101,7 +99,7 @@
       try {
         const response = await fetch(API_BASE + "/scan-bulk", {
           method: "POST",
-          headers: { "Content-Type": "application/json", "X-API-Key": API_KEY },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ urls })
         });
         const results = await response.json();

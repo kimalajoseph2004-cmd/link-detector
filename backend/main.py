@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 from detector import analyze_url
 
 load_dotenv()
-APP_API_KEY = os.getenv("APP_API_KEY", "my-secret-auditor-key-2026")
+APP_API_KEY = os.getenv("APP_API_KEY")
 
 app = FastAPI(title="Enterprise Link & Website Auditor")
 app.add_middleware(
@@ -57,7 +57,7 @@ class ScanRequest(BaseModel):
     url: str
 
 
-@app.post("/scan", dependencies=[Depends(verify_api_key)])
+@app.post("/scan")
 def scan_link(request: ScanRequest):
     result = analyze_url(request.url)
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
@@ -74,7 +74,7 @@ class BulkScanRequest(BaseModel):
     urls: List[str]
 
 
-@app.post("/scan-bulk", dependencies=[Depends(verify_api_key)])
+@app.post("/scan-bulk")
 def scan_bulk_links(request: BulkScanRequest):
     results = []
     for raw_url in request.urls:
