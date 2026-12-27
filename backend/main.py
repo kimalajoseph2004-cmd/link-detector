@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from dotenv import load_dotenv
 from detector import analyze_url
 from outcomes import build_outcome
+from assistant import explain_scan
 
 load_dotenv()
 APP_API_KEY = os.getenv("APP_API_KEY")
@@ -119,6 +120,18 @@ def scan_bulk_links(request: BulkScanRequest, http_request: Request):
             )
         results.append(result)
     return results
+
+
+class ExplainRequest(BaseModel):
+    scan: dict
+    question: str = ""
+
+
+@app.post("/explain")
+def explain(request: ExplainRequest, http_request: Request):
+    check_rate_limit(http_request, cost=3)
+    answer = explain_scan(request.scan, request.question)
+    return {"answer": answer}
 
 
 @app.get("/audit-logs", dependencies=[Depends(verify_api_key)])
