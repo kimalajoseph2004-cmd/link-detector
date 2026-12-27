@@ -17,7 +17,7 @@ def build_outcome(result):
         could = "It might be legitimate, but clicking it could expose you to phishing, tracking, or an unsafe download. Treat anything it asks for with suspicion."
         action = "Open with caution only if you expected this link. Do not enter passwords or payment details; go to the real website directly instead."
     signals = []
-    if "password" in joined:
+    if "password input field" in joined:
         signals.append("The page asks for a password, which is how credential-stealing pages collect logins.")
     if "impersonation" in joined or "mimics" in joined or "typosquatting" in joined or "punycode" in joined:
         signals.append("The domain looks like it is imitating a known brand.")

@@ -57,11 +57,11 @@
     <p id="assistantAnswer" style="font-size:15px; line-height:1.6;"></p>
   </div>
 
-  <div class="history-header">
+  <div class="history-header" style="display:none;">
     <h3>Recent Audit Logs</h3>
     <button class="secondary" onclick="exportCSV()">Export CSV</button>
   </div>
-  <table>
+  <table style="display:none;">
     <thead>
       <tr>
         <th>Timestamp</th>
@@ -120,6 +120,7 @@
         });
         const results = await response.json();
         window.lastScan = results[0];
+        window.allScans = results;
         document.getElementById("assistantBox").style.display = results.length ? "block" : "none";
         document.getElementById("assistantAnswer").textContent = "";
         statusText.textContent = `Completed ${results.length} scan(s).`;
@@ -148,15 +149,23 @@
                 <p><strong>Recommended action:</strong> ${data.outcome.recommended_action}</p>
                 ${data.outcome.key_signals.length ? `<ul>${data.outcome.key_signals.map(s => `<li>${s}</li>`).join("")}</ul>` : ""}
               </div>` : ""}
+              <button class="secondary" style="margin-top:12px;" onclick="selectScan(${results.indexOf(data)})">Ask assistant about ${data.domain}</button>
             </div>
           `;
         }).join("");
 
-        loadLogs();
       } catch (err) {
         statusText.textContent = "";
         resDiv.innerHTML = "<p style='color:red;'>Error: Make sure the FastAPI server is running in your terminal.</p>";
       }
+    }
+
+    function selectScan(index) {
+      window.lastScan = window.allScans[index];
+      document.getElementById("assistantBox").style.display = "block";
+      document.getElementById("assistantAnswer").textContent = "";
+      document.getElementById("assistantBox").scrollIntoView({ behavior: "smooth" });
+      document.getElementById("assistantQuestion").focus();
     }
 
     async function askAssistant(preset) {
@@ -199,7 +208,6 @@
       a.click();
     }
 
-    loadLogs();
   </script>
 </body>
 </html>
