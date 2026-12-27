@@ -27,7 +27,7 @@ def build_outcome(result):
         signals.append("The domain was registered very recently, which is common for short-lived scam sites.")
     if "redirect" in joined:
         signals.append("The link redirects, so the final destination is different from where it starts.")
-    if "https" in joined or "ssl" in joined:
+    if "does not use https" in joined or "invalid or untrusted ssl" in joined or "ssl certificate has expired" in joined or "could not verify https/ssl" in joined:
         signals.append("The secure connection could not be fully verified, so information you send may not be protected.")
     return {"what_it_is": what, "what_could_happen": could, "recommended_action": action, "key_signals": signals}
 
