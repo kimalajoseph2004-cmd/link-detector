@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from dotenv import load_dotenv
 from detector import analyze_url
+from outcomes import build_outcome
 
 load_dotenv()
 APP_API_KEY = os.getenv("APP_API_KEY")
@@ -60,6 +61,7 @@ class ScanRequest(BaseModel):
 @app.post("/scan")
 def scan_link(request: ScanRequest):
     result = analyze_url(request.url)
+    result["outcome"] = build_outcome(result)
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
 
     with sqlite3.connect(DB_PATH) as conn:
@@ -82,6 +84,7 @@ def scan_bulk_links(request: BulkScanRequest):
         if not clean_url:
             continue
         result = analyze_url(clean_url)
+        result["outcome"] = build_outcome(result)
         now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
 
         with sqlite3.connect(DB_PATH) as conn:

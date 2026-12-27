@@ -28,6 +28,9 @@
     .badge.Safe { background: #dcfce7; color: #166534; }
     .badge.Suspicious { background: #fef3c7; color: #92400e; }
     .badge.High, .badge.Blocked { background: #fee2e2; color: #991b1b; }
+    .outcome { margin-top: 14px; padding: 14px; background: #eff6ff; border-radius: 8px; border: 1px solid #bfdbfe; }
+    .outcome h4 { margin: 0 0 8px; }
+    .outcome p { margin: 6px 0; font-size: 14px; line-height: 1.5; }
   </style>
 </head>
 <body>
@@ -121,6 +124,14 @@
                 <div class="metric">Threat Intel: <strong>${b.threat_intel}/100</strong><div class="bar"><div class="fill" style="width:${b.threat_intel}%"></div></div></div>
               </div>
               <ul>${data.reasons.map(r => `<li>${r}</li>`).join("")}</ul>
+              ${data.outcome ? `
+              <div class="outcome">
+                <h4>What this means for you</h4>
+                <p><strong>What it is:</strong> ${data.outcome.what_it_is}</p>
+                <p><strong>What could happen:</strong> ${data.outcome.what_could_happen}</p>
+                <p><strong>Recommended action:</strong> ${data.outcome.recommended_action}</p>
+                ${data.outcome.key_signals.length ? `<ul>${data.outcome.key_signals.map(s => `<li>${s}</li>`).join("")}</ul>` : ""}
+              </div>` : ""}
             </div>
           `;
         }).join("");
