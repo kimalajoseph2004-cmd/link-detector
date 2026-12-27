@@ -8,9 +8,11 @@ import whois
 import dns.resolver
 import requests
 import tldextract
+import certifi
 from datetime import datetime, timezone
 from urllib.parse import urlparse
 from dotenv import load_dotenv
+from url_guard import validate_public_url
 
 load_dotenv()
 SAFE_BROWSING_KEY = os.getenv("GOOGLE_SAFE_BROWSING_KEY")
@@ -58,7 +60,7 @@ def check_ssl(hostname: str) -> tuple[int, list[str]]:
     score = 0
     reasons = []
     try:
-        ctx = ssl.create_default_context()
+        ctx = ssl.create_default_context(cafile=certifi.where())
         with socket.create_connection((hostname, 443), timeout=4) as sock:
             with ctx.wrap_socket(sock, server_hostname=hostname) as ssock:
                 cert = ssock.getpeercert()
@@ -80,28 +82,57 @@ def trace_and_inspect(url: str) -> tuple[int, int, list[str], str]:
     content_score = 0
     reasons = []
     final_url = url
+    current_url = url
+    hops = 0
     try:
-        resp = requests.get(
-            url,
-            timeout=5,
-            allow_redirects=True,
-            headers={"User-Agent": "Mozilla/5.0 (SecurityAuditor)"},
-        )
-        final_url = resp.url
-        if len(resp.history) >= 3:
-            infra_score += 20
-            reasons.append(f"Excessive redirects detected ({len(resp.history)} hops).")
-
-        orig_dom = tldextract.extract(url).registered_domain
-        final_dom = tldextract.extract(final_url).registered_domain
-        if orig_dom and final_dom and orig_dom != final_dom:
-            infra_score += 25
-            reasons.append(f"Redirects to a different domain ({final_dom}).")
-
-        html = resp.text.lower()
-        if 'type="password"' in html or "type='password'" in html:
-            content_score += 25
-            reasons.append("Page contains a password input field (credential-harvesting risk).")
+        while True:
+            allowed, block_reason = validate_public_url(current_url)
+            if not allowed:
+                infra_score += 50
+                reasons.append(f"Blocked unsafe redirect: {block_reason}")
+                final_url = current_url
+                break
+            resp = requests.get(
+                current_url,
+                timeout=5,
+                allow_redirects=False,
+                stream=True,
+                headers={"User-Agent": "Mozilla/5.0 (SecurityAuditor)"},
+            )
+            final_url = current_url
+            if resp.status_code in (301, 302, 303, 307, 308) and resp.headers.get("Location"):
+                hops += 1
+                if hops > 5:
+                    infra_score += 20
+                    reasons.append(f"Excessive redirects detected ({hops} hops).")
+                    resp.close()
+                    break
+                resp.close()
+                current_url = requests.compat.urljoin(current_url, resp.headers["Location"])
+                continue
+            if hops >= 3:
+                infra_score += 20
+                reasons.append(f"Excessive redirects detected ({hops} hops).")
+            orig_dom = tldextract.extract(url).registered_domain
+            final_dom = tldextract.extract(final_url).registered_domain
+            if orig_dom and final_dom and orig_dom != final_dom:
+                infra_score += 25
+                reasons.append(f"Redirects to a different domain ({final_dom}).")
+            chunks = []
+            total = 0
+            for chunk in resp.iter_content(chunk_size=8192):
+                if not chunk:
+                    continue
+                chunks.append(chunk)
+                total += len(chunk)
+                if total >= 512000:
+                    break
+            resp.close()
+            html = b"".join(chunks)[:512000].decode("utf-8", errors="ignore").lower()
+            if 'type="password"' in html or "type='password'" in html:
+                content_score += 25
+                reasons.append("Page contains a password input field (credential-harvesting risk).")
+            break
     except Exception:
         infra_score += 10
         reasons.append("Target server unreachable or timed out.")
@@ -154,6 +185,18 @@ def analyze_url(raw_url: str) -> dict:
     hostname = parsed.hostname or ""
     extracted = tldextract.extract(raw_url)
     domain = extracted.registered_domain.lower()
+
+    allowed, block_reason = validate_public_url(raw_url)
+    if not allowed:
+        return {
+            "input_url": raw_url,
+            "final_url": raw_url,
+            "domain": domain or hostname,
+            "risk_score": 100,
+            "verdict": "High Risk",
+            "breakdown": {"url_structure": 100, "infrastructure": 0, "content": 0, "threat_intel": 0},
+            "reasons": [f"Blocked for safety: {block_reason}"],
+        }
 
     url_score = 0
     infra_score = 0

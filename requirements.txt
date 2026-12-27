@@ -5,3 +5,4 @@ tldextract
 python-whois
 python-dotenv
 dnspython
+certifi
