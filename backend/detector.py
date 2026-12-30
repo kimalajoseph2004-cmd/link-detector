@@ -143,7 +143,7 @@ def check_threat_feeds(url: str) -> tuple[int, list[str]]:
     score = 0
     reasons = []
     if SAFE_BROWSING_KEY:
-        endpoint = f"https://googleapis.com{SAFE_BROWSING_KEY}"
+        endpoint = f"https://safebrowsing.googleapis.com/v4/threatMatches:find?key={SAFE_BROWSING_KEY}"
         payload = {
             "client": {"clientId": "link-detector", "clientVersion": "1.0.0"},
             "threatInfo": {
@@ -154,7 +154,8 @@ def check_threat_feeds(url: str) -> tuple[int, list[str]]:
             },
         }
         try:
-            if requests.post(endpoint, json=payload, timeout=5).json().get("matches"):
+            response = requests.post(endpoint, json=payload, timeout=5)
+            if response.status_code == 200 and response.json().get("matches"):
                 score += 85
                 reasons.append("Flagged as dangerous by Google Safe Browsing.")
         except Exception:
@@ -162,7 +163,7 @@ def check_threat_feeds(url: str) -> tuple[int, list[str]]:
 
     if VIRUSTOTAL_KEY:
         url_id = base64.urlsafe_b64encode(url.encode()).decode().strip("=")
-        endpoint = f"https://virustotal.com{url_id}"
+        endpoint = f"https://www.virustotal.com/api/v3/urls/{url_id}"
         try:
             resp = requests.get(endpoint, headers={"x-apikey": VIRUSTOTAL_KEY}, timeout=5)
             if resp.status_code == 200:

@@ -1,6 +1,7 @@
 import unittest
+from unittest.mock import patch, Mock
 
-from detector import analyze_url
+from detector import analyze_url, check_threat_feeds
 from outcomes import build_outcome
 from url_guard import validate_public_url
 
@@ -40,6 +41,41 @@ class TestAnalyzeBlocked(unittest.TestCase):
         result = analyze_url("http://127.0.0.1/admin")
         self.assertEqual(result["verdict"], "High Risk")
         self.assertEqual(result["risk_score"], 100)
+
+
+class TestThreatFeeds(unittest.TestCase):
+    @patch("detector.VIRUSTOTAL_KEY", None)
+    @patch("detector.SAFE_BROWSING_KEY", "test-key")
+    @patch("detector.requests.post")
+    def test_google_safe_browsing_match(self, mock_post):
+        mock_post.return_value = Mock(
+            status_code=200,
+            json=lambda: {"matches": [{"threatType": "SOCIAL_ENGINEERING"}]},
+        )
+
+        score, reasons = check_threat_feeds("https://testsafebrowsing.appspot.com/s/phishing.html")
+
+        self.assertEqual(score, 85)
+        self.assertIn("Google Safe Browsing", reasons[0])
+        endpoint = mock_post.call_args.args[0]
+        self.assertIn("safebrowsing.googleapis.com/v4/threatMatches:find", endpoint)
+        self.assertTrue(endpoint.endswith("?key=test-key"))
+
+    @patch("detector.VIRUSTOTAL_KEY", "test-key")
+    @patch("detector.SAFE_BROWSING_KEY", None)
+    @patch("detector.requests.get")
+    def test_virustotal_endpoint_uses_api_v3_url(self, mock_get):
+        mock_get.return_value = Mock(
+            status_code=200,
+            json=lambda: {"data": {"attributes": {"last_analysis_stats": {"malicious": 2}}}},
+        )
+
+        score, reasons = check_threat_feeds("https://example.com")
+
+        self.assertEqual(score, 50)
+        self.assertIn("VirusTotal", reasons[0])
+        endpoint = mock_get.call_args.args[0]
+        self.assertTrue(endpoint.startswith("https://www.virustotal.com/api/v3/urls/"))
 
 
 class TestOutcomes(unittest.TestCase):
