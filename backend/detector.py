@@ -113,8 +113,8 @@ def trace_and_inspect(url: str) -> tuple[int, int, list[str], str]:
             if hops >= 3:
                 infra_score += 20
                 reasons.append(f"Excessive redirects detected ({hops} hops).")
-            orig_dom = tldextract.extract(url).registered_domain
-            final_dom = tldextract.extract(final_url).registered_domain
+            orig_dom = tldextract.extract(url).top_domain_under_public_suffix
+            final_dom = tldextract.extract(final_url).top_domain_under_public_suffix
             if orig_dom and final_dom and orig_dom != final_dom:
                 infra_score += 25
                 reasons.append(f"Redirects to a different domain ({final_dom}).")
@@ -184,7 +184,7 @@ def analyze_url(raw_url: str) -> dict:
     parsed = urlparse(raw_url)
     hostname = parsed.hostname or ""
     extracted = tldextract.extract(raw_url)
-    domain = extracted.registered_domain.lower()
+    domain = extracted.top_domain_under_public_suffix.lower()
 
     allowed, block_reason = validate_public_url(raw_url)
     if not allowed:
