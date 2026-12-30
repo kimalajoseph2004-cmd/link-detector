@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Enterprise Link & Website Auditor</title>
+  <title>Link Detector — Check If a Link Is Safe Before You Click</title>
+  <meta name="description" content="Free phishing link checker and URL scanner. Scan a link before you click, see what could happen, and ask the AI assistant about the evidence." />
   <style>
     body { font-family: system-ui, sans-serif; max-width: 860px; margin: 40px auto; padding: 20px; background: #f1f5f9; color: #0f172a; }
     .search-box { display: flex; flex-direction: column; gap: 10px; }
@@ -76,6 +77,12 @@
   </table>
 
   <script>
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
     const API_BASE = "https://link-detector-apr9.onrender.com";
     let currentLogs = [];
 
@@ -131,8 +138,8 @@
             <div class="card ${data.verdict}">
               <h3>${data.verdict} — Overall Risk Score: ${data.risk_score}/100</h3>
               <div class="meta">
-                <div><strong>Domain:</strong> ${data.domain}</div>
-                <div><strong>Final Destination:</strong> ${data.final_url}</div>
+                <div><strong>Domain:</strong> ${esc(data.domain)}</div>
+                <div><strong>Final Destination:</strong> ${esc(data.final_url)}</div>
               </div>
               <div class="grid">
                 <div class="metric">URL & Brand: <strong>${b.url_structure}/100</strong><div class="bar"><div class="fill" style="width:${b.url_structure}%"></div></div></div>
@@ -140,16 +147,16 @@
                 <div class="metric">Page Content: <strong>${b.content}/100</strong><div class="bar"><div class="fill" style="width:${b.content}%"></div></div></div>
                 <div class="metric">Threat Intel: <strong>${b.threat_intel}/100</strong><div class="bar"><div class="fill" style="width:${b.threat_intel}%"></div></div></div>
               </div>
-              <ul>${data.reasons.map(r => `<li>${r}</li>`).join("")}</ul>
+              <ul>${data.reasons.map(r => `<li>${esc(r)}</li>`).join("")}</ul>
               ${data.outcome ? `
               <div class="outcome">
                 <h4>What this means for you</h4>
-                <p><strong>What it is:</strong> ${data.outcome.what_it_is}</p>
-                <p><strong>What could happen:</strong> ${data.outcome.what_could_happen}</p>
-                <p><strong>Recommended action:</strong> ${data.outcome.recommended_action}</p>
-                ${data.outcome.key_signals.length ? `<ul>${data.outcome.key_signals.map(s => `<li>${s}</li>`).join("")}</ul>` : ""}
+                <p><strong>What it is:</strong> ${esc(data.outcome.what_it_is)}</p>
+                <p><strong>What could happen:</strong> ${esc(data.outcome.what_could_happen)}</p>
+                <p><strong>Recommended action:</strong> ${esc(data.outcome.recommended_action)}</p>
+                ${data.outcome.key_signals.length ? `<ul>${data.outcome.key_signals.map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}
               </div>` : ""}
-              <button class="secondary" style="margin-top:12px;" onclick="selectScan(${results.indexOf(data)})">Ask assistant about ${data.domain}</button>
+              <button class="secondary" style="margin-top:12px;" onclick="selectScan(${results.indexOf(data)})">Ask assistant about ${esc(data.domain)}</button>
             </div>
           `;
         }).join("");
