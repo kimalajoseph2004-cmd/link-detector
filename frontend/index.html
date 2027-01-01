@@ -33,6 +33,9 @@
     .outcome { margin-top: 14px; padding: 14px; background: #eff6ff; border-radius: 8px; border: 1px solid #bfdbfe; }
     .outcome h4 { margin: 0 0 8px; }
     .outcome p { margin: 6px 0; font-size: 14px; line-height: 1.5; }
+    .info { max-width: 860px; margin: 32px auto 0; line-height: 1.6; color: #1e293b; }
+    .info h2 { font-size: 20px; margin: 24px 0 8px; }
+    .info p { margin: 0 0 12px; }
   </style>
 </head>
 <body>
@@ -76,6 +79,44 @@
       <tr><td colspan="4">Loading logs...</td></tr>
     </tbody>
   </table>
+
+  <section class="info">
+    <h2>How to check if a link is safe before you click</h2>
+    <p>
+      Paste a suspicious link above and Link Detector checks it for phishing and
+      impersonation signs: Google Safe Browsing and VirusTotal threat feeds, SSL
+      certificate and DNS checks, redirect tracing, lookalike-brand detection, and
+      whether the page asks for a password. You get a risk score, a plain-language
+      explanation of what could happen if you click, and an AI assistant that
+      answers questions using only the scan evidence.
+    </p>
+
+    <h2>What happens if you click a phishing link?</h2>
+    <p>
+      A phishing link usually leads to a fake login page that steals your password,
+      or a page that pushes unsafe downloads. If a scan here says High Risk, do not
+      open the link, do not enter passwords or payment details, and delete the
+      message it came from. If it says Safe, still check the domain carefully
+      before signing in — no scanner can guarantee a link is 100% safe.
+    </p>
+
+    <h2>Privacy</h2>
+    <p>
+      URLs you scan are sent to our server so they can be checked, and scans are
+      logged for security and abuse prevention. Never paste private links here,
+      such as password-reset links, document share links, or links containing
+      session tokens. Only scan links you received from others and want to verify.
+    </p>
+
+    <h2>About Link Detector</h2>
+    <p>
+      Link Detector is built and maintained by Kimala Joseph Nsubuga, an inventory
+      control and quality assurance associate in Dubai who is training in data
+      analysis and security tooling. The project is open source — you can read
+      exactly how it works, including its tests, on
+      <a href="https://github.com/kimalajoseph2004-cmd/link-detector" rel="noopener">GitHub</a>.
+    </p>
+  </section>
 
   <script>
     function esc(s) {
